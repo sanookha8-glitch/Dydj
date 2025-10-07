@@ -1,0 +1,411 @@
+-- BoomboxFXMini Full + Queue + Speaker/Headphones + Controls (Fixed Full)
+local TweenService = game:GetService("TweenService")
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- ลบ UI เก่าถ้ามี
+local existingGui = playerGui:FindFirstChild("BoomboxFXMini")
+if existingGui then existingGui:Destroy() end
+
+-- สร้าง GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "BoomboxFXMini"
+gui.ResetOnSpawn = false
+gui.Parent = playerGui
+
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0, 220, 0, 260)
+frame.Position = UDim2.new(0.5, -110, 0.3, 0)
+frame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+frame.Active = true
+frame.Draggable = true
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 10)
+
+-- RGB Glow
+local glow = Instance.new("UIStroke", frame)
+glow.Thickness = 2
+glow.Transparency = 0.15
+glow.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+
+local rainbowColors = {
+    Color3.fromRGB(255,0,0),
+    Color3.fromRGB(255,127,0),
+    Color3.fromRGB(255,255,0),
+    Color3.fromRGB(0,255,0),
+    Color3.fromRGB(0,0,255),
+    Color3.fromRGB(75,0,130),
+    Color3.fromRGB(148,0,211),
+}
+
+task.spawn(function()
+    local index = 1
+    while true do
+        if glow and glow.Parent then
+            local nextIndex = (index % #rainbowColors) + 1
+            TweenService:Create(glow, TweenInfo.new(0.6, Enum.EasingStyle.Linear), {
+                Color = rainbowColors[nextIndex]
+            }):Play()
+            index = nextIndex
+        end
+        task.wait(0.6)
+    end
+end)
+
+-- Title
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1,0,0,20)
+title.Position = UDim2.new(0,0,0,0)
+title.BackgroundTransparency = 1
+title.Text = "🎶 Dyd X Dym 🎶"
+title.TextColor3 = Color3.fromRGB(0,255,127)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 16
+
+-- Toggle size button
+local toggleSizeBtn = Instance.new("TextButton", frame)
+toggleSizeBtn.Size = UDim2.new(0,30,0,30)
+toggleSizeBtn.Position = UDim2.new(1,-35,0,5)
+toggleSizeBtn.Text = "🔽"
+toggleSizeBtn.BackgroundColor3 = Color3.fromRGB(148,0,211)
+toggleSizeBtn.TextColor3 = Color3.new(1,1,1)
+toggleSizeBtn.Font = Enum.Font.GothamBold
+Instance.new("UICorner", toggleSizeBtn).CornerRadius = UDim.new(0,8)
+
+-- TextBox Inputs
+local idBox = Instance.new("TextBox", frame)
+idBox.PlaceholderText = "💿 ใส่ Music ID"
+idBox.Size = UDim2.new(1,-20,0,24)
+idBox.Position = UDim2.new(0,10,0,30)
+idBox.BackgroundColor3 = Color3.fromRGB(255,255,255)
+idBox.TextColor3 = Color3.new(0,0,0)
+idBox.Font = Enum.Font.Gotham
+Instance.new("UICorner", idBox).CornerRadius = UDim.new(0,6)
+
+idBox.Focused:Connect(function()
+    frame.Active = false
+end)
+idBox.FocusLost:Connect(function()
+    frame.Active = true
+end)
+
+local volSlider = Instance.new("TextBox", frame)
+volSlider.PlaceholderText = "🔊 Volume (0-2)"
+volSlider.Size = UDim2.new(1,-20,0,22)
+volSlider.Position = UDim2.new(0,10,0,110)
+volSlider.BackgroundColor3 = Color3.fromRGB(40,40,40)
+volSlider.TextColor3 = Color3.new(1,1,1)
+volSlider.Text = "1"
+volSlider.Font = Enum.Font.Gotham
+Instance.new("UICorner", volSlider).CornerRadius = UDim.new(0,6)
+
+local speedSlider = Instance.new("TextBox", frame)
+speedSlider.PlaceholderText = "⏩ Speed (0.5-2)"
+speedSlider.Size = UDim2.new(1,-20,0,22)
+speedSlider.Position = UDim2.new(0,10,0,140)
+speedSlider.BackgroundColor3 = Color3.fromRGB(40,40,40)
+speedSlider.TextColor3 = Color3.new(1,1,1)
+speedSlider.Text = "1"
+speedSlider.Font = Enum.Font.Gotham
+Instance.new("UICorner", speedSlider).CornerRadius = UDim.new(0,6)
+
+local bassBox = Instance.new("TextBox", frame)
+bassBox.PlaceholderText = "💥 Bass Boost (1-10)"
+bassBox.Size = UDim2.new(1,-20,0,22)
+bassBox.Position = UDim2.new(0,10,0,170)
+bassBox.BackgroundColor3 = Color3.fromRGB(40,40,40)
+bassBox.TextColor3 = Color3.new(1,1,1)
+bassBox.Text = "1"
+bassBox.Font = Enum.Font.Gotham
+Instance.new("UICorner", bassBox).CornerRadius = UDim.new(0,6)
+
+-- Song Info
+local songInfo = Instance.new("TextLabel", frame)
+songInfo.Size = UDim2.new(1,-20,0,18)
+songInfo.Position = UDim2.new(0,10,0,58)
+songInfo.BackgroundTransparency = 1
+songInfo.Text = ""
+songInfo.TextColor3 = Color3.fromRGB(255,255,255)
+songInfo.Font = Enum.Font.Gotham
+songInfo.TextSize = 13
+songInfo.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Progress bar
+local barBG = Instance.new("Frame", frame)
+barBG.Size = UDim2.new(1,-20,0,6)
+barBG.Position = UDim2.new(0,10,0,80)
+barBG.BackgroundColor3 = Color3.fromRGB(60,60,60)
+Instance.new("UICorner", barBG).CornerRadius = UDim.new(0,3)
+
+local barFill = Instance.new("Frame", barBG)
+barFill.Size = UDim2.new(0,0,1,0)
+barFill.BackgroundColor3 = Color3.fromRGB(0,255,127)
+Instance.new("UICorner", barFill).CornerRadius = UDim.new(0,3)
+
+local timeLabel = Instance.new("TextLabel", frame)
+timeLabel.Size = UDim2.new(0,60,0,18)
+timeLabel.Position = UDim2.new(0,10,0,85)
+timeLabel.BackgroundTransparency = 1
+timeLabel.TextColor3 = Color3.fromRGB(255,255,255)
+timeLabel.Font = Enum.Font.Gotham
+timeLabel.TextSize = 12
+timeLabel.Text = "00:00 / 00:00"
+
+-- Queue & Saved List
+local savedListFrame = Instance.new("ScrollingFrame", frame)
+savedListFrame.Size = UDim2.new(1,-20,0,50)
+savedListFrame.Position = UDim2.new(0,10,0,235)
+savedListFrame.BackgroundColor3 = Color3.fromRGB(50,50,50)
+savedListFrame.BorderSizePixel = 0
+savedListFrame.CanvasSize = UDim2.new(0,0,0,0)
+savedListFrame.ScrollBarThickness = 6
+Instance.new("UICorner", savedListFrame).CornerRadius = UDim.new(0,6)
+
+local savedFolder = Instance.new("Folder", gui)
+savedFolder.Name = "savedIds"
+
+-- Buttons: Play, Stop, Save, Prev, Next, Skip10Back, Skip10Forward
+local function createBtn(parent,text,posX)
+    local btn = Instance.new("TextButton", parent)
+    btn.Size = UDim2.new(0.12,0,0,26)
+    btn.Position = UDim2.new(posX,0,0,200)
+    btn.BackgroundColor3 = Color3.fromRGB(0,255,127)
+    btn.TextColor3 = Color3.new(0,0,0)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 14
+    btn.Text = text
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0,6)
+    return btn
+end
+
+local playBtn = createBtn(frame,"▶️",0.05)
+local stopBtn = createBtn(frame,"⏹",0.18)
+local prevBtn = createBtn(frame,"⏮️",0.31)
+local nextBtn = createBtn(frame,"⏭️",0.44)
+local back10Btn = createBtn(frame,"⏪",0.57)
+local forward10Btn = createBtn(frame,"⏩",0.70)
+local saveBtn = createBtn(frame,"🔖",0.83)
+
+-- Sound
+local sound = Instance.new("Sound")
+sound.Name = "DydSound"
+sound.Parent = workspace
+sound.Volume = 1
+sound.Looped = false
+
+local equalizer = Instance.new("EqualizerSoundEffect")
+equalizer.Name = "BassBoostEffect"
+equalizer.Parent = sound
+equalizer.LowGain = 0
+equalizer.MidGain = 0
+equalizer.HighGain = 0
+
+-- Audio Mode
+local audioMode = "Speaker"
+local modeBtn = Instance.new("TextButton", frame)
+modeBtn.Size = UDim2.new(0.12,0,0,26)
+modeBtn.Position = UDim2.new(0.05,0,0,230)
+modeBtn.BackgroundColor3 = Color3.fromRGB(200,200,200)
+modeBtn.TextColor3 = Color3.new(0,0,0)
+modeBtn.Font = Enum.Font.GothamBold
+modeBtn.TextSize = 14
+modeBtn.Text = "🔈"
+Instance.new("UICorner", modeBtn).CornerRadius = UDim.new(0,6)
+
+local function applyAudioMode(mode)
+    audioMode = mode
+    if mode == "Headphones" then
+        sound.Parent = playerGui
+        sound.RollOffMode = Enum.RollOffMode.InverseTapered
+        sound.MaxDistance = 0
+        modeBtn.Text = "🎧"
+        modeBtn.BackgroundColor3 = Color3.fromRGB(180,180,255)
+    else
+        sound.Parent = workspace
+        sound.RollOffMode = Enum.RollOffMode.Linear
+        sound.MaxDistance = 100
+        sound.EmitterSize = 5
+        modeBtn.Text = "🔈"
+        modeBtn.BackgroundColor3 = Color3.fromRGB(200,200,200)
+    end
+    if sound.IsPlaying then
+        songInfo.Text = string.format("🎧 เล่นเพลง ID: %s | Mode: %s", idBox.Text, audioMode)
+    end
+end
+applyAudioMode(audioMode)
+
+modeBtn.MouseButton1Click:Connect(function()
+    if audioMode == "Speaker" then
+        applyAudioMode("Headphones")
+    else
+        applyAudioMode("Speaker")
+    end
+end)
+
+-- Queue System
+local songQueue = {}
+local currentIndex = 0
+
+local function updateSavedList()
+    savedListFrame:ClearAllChildren()
+    local yPos = 0
+    for i,soundIdValue in ipairs(savedFolder:GetChildren()) do
+        if soundIdValue:IsA("StringValue") then
+            local id = soundIdValue.Value
+            local btn = Instance.new("TextButton")
+            btn.Size = UDim2.new(0.9,0,0,28)
+            btn.Position = UDim2.new(0.05,0,0,yPos)
+            btn.BackgroundColor3 = Color3.fromRGB(0,255,127)
+            btn.TextColor3 = Color3.new(0,0,0)
+            btn.Font = Enum.Font.GothamBold
+            btn.TextSize = 16
+            btn.Text = "🎵 ID: "..id
+            btn.Parent = savedListFrame
+            Instance.new("UICorner",btn).CornerRadius = UDim.new(0,14)
+
+            btn.MouseButton1Click:Connect(function()
+                idBox.Text = id
+                table.insert(songQueue,id)
+                currentIndex = #songQueue
+                playSong(id)
+            end)
+
+            local delBtn = Instance.new("TextButton", btn)
+            delBtn.Size = UDim2.new(0,20,1,0)
+            delBtn.Position = UDim2.new(1,-20,0,0)
+            delBtn.Text = "✖"
+            delBtn.Font = Enum.Font.GothamBold
+            delBtn.TextSize = 14
+            delBtn.BackgroundColor3 = Color3.fromRGB(255,0,0)
+            delBtn.TextColor3 = Color3.new(1,1,1)
+            delBtn.MouseButton1Click:Connect(function()
+                soundIdValue:Destroy()
+                updateSavedList()
+            end)
+
+            yPos = yPos + 32
+        end
+    end
+    savedListFrame.CanvasSize = UDim2.new(0,0,0,yPos)
+end
+
+-- Play Song Function
+function playSong(id)
+    sound.SoundId = "rbxassetid://"..id
+    sound:Stop()
+    task.wait(0.2)
+    sound.Volume = math.clamp(tonumber(volSlider.Text) or 1,0,2)
+    sound.PlaybackSpeed = math.clamp(tonumber(speedSlider.Text) or 1,0.5,2)
+
+    local bassBoost = tonumber(bassBox.Text) or 1
+    bassBoost = math.clamp(bassBoost,1,10)
+    equalizer.LowGain = math.clamp((bassBoost-1)*2,0,20)
+    equalizer.MidGain = 0
+    equalizer.HighGain = -2
+
+    sound:Play()
+    songInfo.Text = string.format("🎧 เล่นเพลง ID: %s | Bass Boost: %d | Mode: %s",id,bassBoost,audioMode)
+    idBox.Text = id
+end
+
+-- Update progress bar + time
+task.spawn(function()
+    while true do
+        if sound.IsPlaying and sound.TimeLength>0 then
+            local percent = sound.TimePosition/sound.TimeLength
+            barFill.Size = UDim2.new(math.clamp(percent,0,1),0,1,0)
+            local function formatTime(sec)
+                local m = math.floor(sec/60)
+                local s = math.floor(sec%60)
+                return string.format("%02d:%02d",m,s)
+            end
+            timeLabel.Text = formatTime(sound.TimePosition).." / "..formatTime(sound.TimeLength)
+        else
+            barFill.Size = UDim2.new(0,0,1,0)
+            timeLabel.Text = "00:00 / 00:00"
+        end
+        task.wait(0.05)
+    end
+end)
+
+-- Button connections
+playBtn.MouseButton1Click:Connect(function()
+    local id = idBox.Text:gsub("%D","")
+    if id~="" then
+        table.insert(songQueue,id)
+        currentIndex = #songQueue
+        playSong(id)
+    end
+end)
+
+stopBtn.MouseButton1Click:Connect(function()
+    if sound.IsPlaying then sound:Stop() end
+    songInfo.Text = "⏹ หยุดเพลง"
+end)
+
+prevBtn.MouseButton1Click:Connect(function()
+    if currentIndex>1 then
+        currentIndex = currentIndex -1
+        playSong(songQueue[currentIndex])
+    end
+end)
+
+nextBtn.MouseButton1Click:Connect(function()
+    if currentIndex<#songQueue then
+        currentIndex = currentIndex +1
+        playSong(songQueue[currentIndex])
+    end
+end)
+
+back10Btn.MouseButton1Click:Connect(function()
+    sound.TimePosition = math.max(0,sound.TimePosition-10)
+end)
+
+forward10Btn.MouseButton1Click:Connect(function()
+    sound.TimePosition = math.min(sound.TimeLength,sound.TimePosition+10)
+end)
+
+saveBtn.MouseButton1Click:Connect(function()
+    local id = idBox.Text:gsub("%D","")
+    if id~="" then
+        local exists = false
+        for _,v in ipairs(savedFolder:GetChildren()) do
+            if v.Value==id then exists=true break end
+        end
+        if not exists then
+            local newId = Instance.new("StringValue")
+            newId.Value = id
+            newId.Parent = savedFolder
+            updateSavedList()
+        end
+    end
+end)
+updateSavedList()
+
+-- Toggle UI expand/collapse with animation
+local isExpanded = true
+local uiElements = {volSlider,speedSlider,bassBox,barBG,barFill,timeLabel,
+                    songInfo,savedListFrame,playBtn,stopBtn,prevBtn,nextBtn,back10Btn,forward10Btn,saveBtn,idBox,modeBtn}
+
+local function setUIVisible(isVisible)
+    for _,e in ipairs(uiElements) do
+        e.Visible = isVisible
+    end
+end
+
+local function toggleSize()
+    if isExpanded then
+        local tween = TweenService:Create(frame,TweenInfo.new(0.3),{Size=UDim2.new(0,220,0,40)})
+        tween:Play()
+        toggleSizeBtn.Text = "🔼"
+        setUIVisible(false)
+    else
+        local tween = TweenService:Create(frame,TweenInfo.new(0.3),{Size=UDim2.new(0,220,0,260)})
+        tween:Play()
+        toggleSizeBtn.Text = "🔽"
+        setUIVisible(true)
+    end
+    isExpanded = not isExpanded
+end
+
+toggleSizeBtn.MouseButton1Click:Connect(toggleSize)![Screenshot_2025-10-06-21-09-51-60_080032403b0f3d7ce099ec68649d222a](https://github.com/user-attachments/assets/0d0ac5cb-f68f-41b1-8b89-4610d2dcb68a)
